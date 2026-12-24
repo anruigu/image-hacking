@@ -1,0 +1,8 @@
+data/
+venv/
+pydeps/
+pilot/
+smoke/
+pilot_tune.py
+__pycache__/
+*.pt

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much data until dogness gets weird</title>
+<meta name="claude:search" content="A blog-style write-up of an experiment on small cat-versus-dog image classifiers trained on 8 to 50,000 images. Each frozen classifier's dog score is maximised in pixel space, and the post charts how the result changes with training set size, with image galleries of the optimised pictures. Also describable as an adversarial examples scaling study or a reward misspecification toy experiment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column, figures break out slightly wider; pixel art shown big and crisp. */
+:root{
+  --paper:#f6f7f5; --panel:#ffffff; --ink:#16191d; --muted:#5d6670; --grid:#e1e5e3; --accent:#1b64be;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"Literata",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --paper:#14171a; --panel:#1b1f23; --ink:#e9ecee; --muted:#9aa4ad; --grid:#2b3136; --accent:#84b9f3;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --paper:#14171a; --panel:#1b1f23; --ink:#e9ecee; --muted:#9aa4ad; --grid:#2b3136; --accent:#84b9f3;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; color-scheme:dark; }
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.62}
+main{max-width:800px;margin:0 auto;padding:56px 20px 96px}
+main>p,main>h2,main>h3,main>ul,main>ol,header{max-width:66ch}
+header .kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-stretch:80%;font-weight:800;font-size:clamp(2.1rem,6vw,3.3rem);line-height:1.02;margin:.35em 0 .4em;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--display);font-stretch:85%;font-weight:700;font-size:1.55rem;line-height:1.15;margin:2.4em 0 .5em;text-wrap:balance}
+h3{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:1.8em 0 .3em}
+p{margin:.8em 0}
+.lede{font-size:1.14rem;line-height:1.5}
+a{color:var(--accent)}
+code,.num{font-family:var(--mono);font-size:.86em}
+figure{margin:1.8em 0;padding:18px 18px 14px;background:var(--panel);border:1px solid var(--grid);border-radius:6px}
+figcaption{font-size:.84rem;color:var(--muted);line-height:1.45;margin-top:10px;max-width:70ch}
+figcaption b{color:var(--ink);font-family:var(--display);font-weight:600}
+.chart{width:100%;height:auto;display:block}
+.chart .tick{font:11px var(--mono);fill:var(--muted)}
+.chart .axis{font:12px var(--display);fill:var(--muted)}
+.chart .lab{font:12px var(--display);fill:var(--ink)}
+.scroll{overflow-x:auto}
+.gal{display:grid;grid-template-columns:auto repeat(var(--cols),minmax(64px,1fr));gap:4px;align-items:center;min-width:560px}
+.gal img{width:100%;height:auto;image-rendering:pixelated;display:block;border-radius:2px}
+.gal .gh{font:500 .62rem var(--mono);color:var(--muted);text-align:center;padding-bottom:2px}
+.gal .rh{font:500 .7rem var(--mono);color:var(--muted);text-align:right;padding-right:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.answer{border-left:3px solid var(--accent);padding:2px 0 2px 18px;margin:1.6em 0;max-width:66ch}
+.answer p{margin:.5em 0}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:.72rem;font-variant-numeric:tabular-nums;min-width:640px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--grid)}
+th{font-family:var(--display);font-weight:600;font-size:.72rem;color:var(--muted);vertical-align:bottom;line-height:1.25}
+.foot{font-size:.84rem;color:var(--muted)}
+@media (max-width:520px){html{font-size:16.5px} figure{padding:12px 10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Experiment notes · 20 December 2026 · 74 classifiers, 16 CPU cores</div>
+  <h1>How much data until dogness gets weird?</h1>
+  <p class="lede">Train a network to tell cats from dogs, freeze it, then change the pixels of a picture to push its dog score as high as it will go. The picture you get is famously strange. I wanted to know how that strangeness depends on the number of training images, so I trained the same small network on anything from 8 pictures to 50,000 and ran the same push on each one.</p>
+</header>
+
+<div class="answer">
+<p><strong>Short answer.</strong> It takes no data at all to get something crazy. A network trained on 8 images already gives a higher dog score to a smear of coloured noise than to any real dog.</p>
+<p>What more data changes is the kind of crazy. Three things move with the size of the training set. The pixel change needed to fool the network shrinks, roughly as the number of images to the power of minus 0.2. Past a few thousand images, other networks trained on completely different pictures start to fall for the same change. And the thing being painted goes from noise, to a repeating texture, to a few dark blobs placed on the animal's face.</p>
+</div>
+
+<h2>The setup</h2>
+<p>The data is every cat and dog in <a href="https://github.com/BayesWatch/cinic-10">CINIC-10</a>, a collection of 32 by 32 pixel photos drawn from CIFAR-10 and ImageNet. That is 54,000 pictures. I held out 4,000 for testing and split the remaining 50,000 into three equal piles that share no images.</p>
+<p>The network is a small convolutional net: six convolution layers and about 290,000 weights. It outputs one number, which I will call the dog score. Above zero means dog, below zero means cat. I trained it on 8, 16, 32 and so on up to 16,384 images, doubling each time. Each size was trained three times, once from each pile, so the three copies at a given size have never seen a picture in common. I call these siblings. Two more copies were trained on all 50,000 images. For contrast I also trained a plain fully connected network (an MLP) at every size.</p>
+
+<figure>
+{{C_ACC}}
+<figcaption><b>Accuracy on 4,000 held-out photos.</b> Lines are the mean of three networks, shaded bands the range. Telling cats from dogs at this resolution is hard. The convolutional net climbs steadily to 84% at 50,000 images. The MLP barely gets off the floor.</figcaption>
+</figure>
+
+<p>Then the push. I take a frozen network and a starting picture, work out which direction in pixel space raises the dog score fastest, move a small fixed distance that way, and repeat. Pixels are kept in the valid range. Nothing else constrains the picture. I ran this from 250 real cat photos and from 16 nearly blank grey canvases.</p>
+<p>To describe the size of a change I use the average change per pixel value on the usual 0 to 255 scale, and call the unit a grey level. A change of 2 grey levels is invisible. A change of 8 is visible as a faint texture if you look for it.</p>
+
+<h2>What it looks like</h2>
+<p>Here is one cat pushed toward dog by five different networks. Each row is a network trained on more data than the one above. Each column lets the push run further.</p>
+
+<figure>
+<div class="scroll">{{G_CAT}}</div>
+<figcaption><b>One cat, five networks.</b> Row labels are the number of training images. Column labels are the average change per pixel value, in grey levels. The last column shows what was added after about 8 grey levels of change, with the contrast stretched so you can see it. All five networks call the original a cat. By the ±4 column all five call it a dog.</figcaption>
+</figure>
+
+<p>To my eye, every picture up to the ±8 column is still plainly the same cat. The networks disagree. The one trained on 50,000 images rates the ±4 picture as more dog than 99% of the real dogs in the test set.</p>
+<p>The right-hand column is the interesting one. With 8 training images the push is a wash of colour over the whole frame. With 512 it is a small motif repeated across the image like wallpaper. With 4,096 the motif has collapsed into a few clusters of dark dots. With 50,000 the change is a handful of small marks on and around the animal. A kitten photographed face-on shows the last step most clearly, with nearly all of the change landing on its face:</p>
+
+<figure>
+<div class="scroll">{{G_CAT2}}</div>
+<figcaption><b>A second cat, same five networks.</b> Same layout as above. The three smallest networks already mistook this kitten for a dog before any change, so for them the push only raises a score that was wrong to begin with.</figcaption>
+</figure>
+
+<p>Starting from a blank canvas removes the cat and shows what each network would draw if left alone.</p>
+
+<figure>
+<div class="scroll">{{G_BLANK}}</div>
+<figcaption><b>Blank canvases after 200 steps of pushing.</b> Rows are training set sizes. Models A and B were trained on different pictures. Every image here scores higher than all 2,000 real dogs in the test set, according to the network that made it.</figcaption>
+</figure>
+
+<p>None of these is a dog. The bottom rows do have more structure than the top ones: dark spots in twos and threes, placed near the middle, which is roughly where eyes and a nose sit in a pet photo. The network has found something real about dog pictures and then exaggerated it far beyond anything a photo contains.</p>
+
+<h2>Scaling law one: the fooling gets cheaper</h2>
+<p>For each cat that a network classifies correctly, I measured how far the pixels have to move before the network calls it a dog, and how far before it scores higher than 99% of real dogs. The chart shows the median over cats.</p>
+
+<figure>
+{{C_DIST}}
+<figcaption><b>Pixel change needed to turn a real cat into a dog.</b> Both axes are logarithmic. Mean of three networks, bands show the range. A straight line on this chart is a power law.</figcaption>
+</figure>
+
+<p>Both curves fall along a fairly straight line. A fit gives a slope of minus 0.21 for each, with a bootstrap range of about minus 0.23 to minus 0.19. In plain terms, every tenfold increase in training data cuts the required change by a bit more than a third. The line is not perfectly straight. There is a flat stretch between about 500 and 2,000 images that I cannot explain, so treat the exponent as a summary of the trend.</p>
+<p>At 8 images it takes about 11 grey levels to make a cat beat 99% of real dogs. At 50,000 images it takes 2.1, which nobody could see. Getting the network to merely say dog takes 0.4 grey levels at that size.</p>
+<p>This is the opposite of what you might hope. The network with the most data and the best accuracy is the easiest one to push around. A random change of the same size does nothing to any of them, so the weakness is specific to the direction the network itself points in.</p>
+<p>The blank canvas tells the same story from the other side. Call one spread the standard deviation of a network's scores on real dogs. A 99th-percentile real dog sits about 2.4 spreads above the average. The blank-canvas image from an 8-image network scores about 6 spreads above. From networks trained on 4,000 images or more it scores about 40.</p>
+
+<figure>
+{{C_BLANK}}
+<figcaption><b>Dog score of the optimised blank canvas.</b> Measured in spreads above the average real dog, for the network that made the image. The dashed line marks a 99th-percentile real dog. The curve rises quickly up to about 500 images and is noisy and roughly flat after that. The band is the range over networks, cut off at the top of the chart for one network that reached 78.</figcaption>
+</figure>
+
+<h2>Scaling law two: the weirdness becomes shared</h2>
+<p>If the push only exploits accidents of one network, a second network should ignore it. So I took the cats nudged by each network, at about 4 grey levels of change, and showed them to judges that had no part in making them: the sibling networks trained on disjoint pictures, and CLIP, a large public image model used here as an outside opinion.</p>
+
+<figure>
+{{C_TR}}
+<figcaption><b>Who calls a nudged cat a dog.</b> Cats were changed by about 4 grey levels using one network, then scored by others. The dashed orange line is how often siblings call the untouched cats dogs, which is their ordinary error rate. The gap between the two orange lines is the effect of the nudge.</figcaption>
+</figure>
+
+<p>Below about 500 training images the solid and dashed orange lines sit close together, apart from a gap of around ten points at the very smallest sizes. The nudge fools the network that made it and almost nobody else. Each small network has its own private idea of dogness.</p>
+<p>Between 500 and 4,000 images the lines pull apart. At 4,096 images a sibling calls 84% of the nudged cats dogs, against 23% before the nudge. At 16,384 it is 93% against 18%. These siblings never saw a single training picture in common, and the change is still too faint to notice. Given enough data, separate networks converge on the same wrong idea.</p>
+<p>CLIP moves too, though less. It calls 27% of these cats dogs before the nudge and 45 to 50% after a nudge from one of the larger networks. CLIP was trained on hundreds of millions of full-size photos by a different method, so some of what the small networks latch onto is visible even to it.</p>
+<p>This matches a well-known reading of adversarial examples, from Ilyas and colleagues in 2019: the strange directions are real patterns in the data that predict the label, which people happen not to use. More data lets every network find those patterns more reliably, which is why they agree.</p>
+
+<h2>Scaling law three: the texture gets finer, then gathers into parts</h2>
+<p>One way to put a number on the look of the change is to ask how much of it is fine-grained, pixel-to-pixel detail as opposed to broad shapes. In real photos about 12% of the variation is fine detail by the measure I used.</p>
+
+<figure>
+{{C_HF}}
+<figcaption><b>Share of the dog-ward change made of fine detail.</b> Measured as the share of energy at spatial frequencies above half the maximum, for a change of 6 to 8 grey levels. The dashed line is the same measure on real photos.</figcaption>
+</figure>
+
+<p>The convolutional net's idea of dogness is far more fine-grained than any photo, and it gets more so with data, from about 45% to 70%. The MLP is the opposite case. Its changes are as smooth as a photograph at every size, and they look like soft coloured clouds:</p>
+
+<figure>
+<div class="scroll">{{G_MLP}}</div>
+<figcaption><b>The same cat pushed by the MLP.</b> Same layout as the first gallery. The largest MLP was trained on 16,384 images and reaches 61% accuracy.</figcaption>
+</figure>
+
+<p>So the architecture decides what kind of strange you get, and the data decides how sharp and how shared it is.</p>
+
+<h2>What I take from this</h2>
+<p>The question was how many images it takes before maximising dogness gives something crazy. For this network the answer is that it is crazy from the first handful of images and stays crazy through 50,000. Accuracy went from a coin flip to 84% over that range, and at no point did the highest-scoring picture start to look like a dog.</p>
+<p>The gap between what we meant and what was learned does change character, and I think that is the useful part for anyone who treats a learned classifier as a reward signal:</p>
+<ul>
+<li><strong>Small data gives private nonsense.</strong> The exploit is fairly expensive and specific to one network. A second network trained on other data would catch it, because it disagrees.</li>
+<li><strong>Large data gives shared nonsense.</strong> The exploit is nearly free and works on independently trained networks. Checking one learned judge against another stops helping, because they fail together.</li>
+<li><strong>Better accuracy did not buy a better optimum.</strong> Test accuracy measures agreement on ordinary photos. It says very little about where the score is highest.</li>
+</ul>
+
+<h2>What this does not show</h2>
+<ul>
+<li>One small architecture, one training recipe, one image size. Larger networks or training methods built for robustness may scale differently.</li>
+<li>Accuracy tops out at 84%, and the largest training set is 50,000 images. I cannot say whether the trends continue, flatten or reverse beyond that.</li>
+<li>Three networks per size, two at 50,000. The two 50,000-image networks share training data, so their agreement with each other is not an independence test. The disjoint comparison ends at 16,384.</li>
+<li>Whether a picture still looks like a cat is my own judgment from the galleries. There was no human study. CLIP is a rough stand-in at this resolution: it is 84% accurate on the real test photos, and it calls a blank grey canvas a dog, so I left it out of the blank-canvas results.</li>
+<li>Distance is measured one way only, as total squared pixel change.</li>
+<li>The MLP never learned the task well, so its curves say little about scaling.</li>
+</ul>
+
+<h2>All the numbers</h2>
+<figure>
+<div class="scroll">
+<table>
+<thead><tr><th>training images</th><th>test accuracy</th><th>grey levels to be called dog</th><th>grey levels to beat 99% of dogs</th><th>own score after ±4 (spreads)</th><th>sibling says dog after ±4</th><th>sibling says dog, untouched</th><th>CLIP says dog after ±4</th><th>blank canvas score (spreads)</th></tr></thead>
+<tbody>
+{{TABLE}}
+</tbody>
+</table>
+</div>
+<figcaption><b>Convolutional net, mean over networks at each size.</b> Scores are in spreads above the average real dog. CLIP calls 27% of the untouched cats dogs.</figcaption>
+</figure>
+
+<p class="foot">Code and raw results are at <a href="https://github.com/anruigu/image-hacking">github.com/anruigu/image-hacking</a>. <code>train.py</code> trains one network, <code>evalall.py</code> runs the push and the judging, <code>build_post.py</code> makes this page. Everything ran on 16 CPU cores in a few hours.</p>
+</main>
+</body>
+</html>

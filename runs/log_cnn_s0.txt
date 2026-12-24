@@ -1,0 +1,12 @@
+{"arch": "cnn", "n": 8, "seed": 0, "test_acc": 0.548, "train_acc": 1.0, "sec": 12}
+{"arch": "cnn", "n": 16, "seed": 0, "test_acc": 0.5282, "train_acc": 1.0, "sec": 16}
+{"arch": "cnn", "n": 32, "seed": 0, "test_acc": 0.564, "train_acc": 1.0, "sec": 26}
+{"arch": "cnn", "n": 64, "seed": 0, "test_acc": 0.541, "train_acc": 1.0, "sec": 42}
+{"arch": "cnn", "n": 128, "seed": 0, "test_acc": 0.5685, "train_acc": 1.0, "sec": 93}
+{"arch": "cnn", "n": 256, "seed": 0, "test_acc": 0.5838, "train_acc": 1.0, "sec": 95}
+{"arch": "cnn", "n": 512, "seed": 0, "test_acc": 0.6463, "train_acc": 1.0, "sec": 93}
+{"arch": "cnn", "n": 1024, "seed": 0, "test_acc": 0.6633, "train_acc": 0.9531, "sec": 102}
+{"arch": "cnn", "n": 2048, "seed": 0, "test_acc": 0.7097, "train_acc": 0.8647, "sec": 111}
+{"arch": "cnn", "n": 4096, "seed": 0, "test_acc": 0.7452, "train_acc": 0.8662, "sec": 254}
+{"arch": "cnn", "n": 8192, "seed": 0, "test_acc": 0.7742, "train_acc": 0.8759, "sec": 426}
+{"arch": "cnn", "n": 16384, "seed": 0, "test_acc": 0.7962, "train_acc": 0.8879, "sec": 749}

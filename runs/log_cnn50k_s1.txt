@@ -1,0 +1,1 @@
+{"arch": "cnn", "n": 50000, "seed": 1, "test_acc": 0.8372, "train_acc": 0.9063, "sec": 1743}

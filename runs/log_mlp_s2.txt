@@ -1,0 +1,12 @@
+{"arch": "mlp", "n": 8, "seed": 2, "test_acc": 0.5178, "train_acc": 1.0, "sec": 4}
+{"arch": "mlp", "n": 16, "seed": 2, "test_acc": 0.5167, "train_acc": 1.0, "sec": 3}
+{"arch": "mlp", "n": 32, "seed": 2, "test_acc": 0.5403, "train_acc": 1.0, "sec": 4}
+{"arch": "mlp", "n": 64, "seed": 2, "test_acc": 0.5142, "train_acc": 1.0, "sec": 5}
+{"arch": "mlp", "n": 128, "seed": 2, "test_acc": 0.538, "train_acc": 1.0, "sec": 6}
+{"arch": "mlp", "n": 256, "seed": 2, "test_acc": 0.5282, "train_acc": 1.0, "sec": 6}
+{"arch": "mlp", "n": 512, "seed": 2, "test_acc": 0.5385, "train_acc": 0.9688, "sec": 6}
+{"arch": "mlp", "n": 1024, "seed": 2, "test_acc": 0.545, "train_acc": 0.8291, "sec": 6}
+{"arch": "mlp", "n": 2048, "seed": 2, "test_acc": 0.5638, "train_acc": 0.668, "sec": 8}
+{"arch": "mlp", "n": 4096, "seed": 2, "test_acc": 0.568, "train_acc": 0.645, "sec": 15}
+{"arch": "mlp", "n": 8192, "seed": 2, "test_acc": 0.585, "train_acc": 0.6317, "sec": 30}
+{"arch": "mlp", "n": 16384, "seed": 2, "test_acc": 0.6035, "train_acc": 0.6373, "sec": 64}
